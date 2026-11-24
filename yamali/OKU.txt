@@ -8,7 +8,8 @@ Kurulum
 notlar.txt
   - Her satır bir düğmedir; düğmeler satır sırasıyla soldan sağa, yukarıdan aşağıya dizilir.
   - En çok 32 satır okunur; boş satırlar atlanır.
-  - 16 nota kadar 2 sütun (büyük yazı), daha fazlasında 3 sütun (küçük yazı) kullanılır.
+  - Görünüm eski pencereyle aynıdır: düğme genişliği yazıya göre ayarlanır, satır dolunca alta geçilir.
+    Notlar sığmayacak kadar çoksa yazı kendiliğinden küçülür.
   - Dosyayı Not Defteri ile düzenleyip kaydedin, ardından programı kapatıp yeniden açın
     (notlar program açılırken bir kez okunur).
   - notlar.txt yoksa ya da boşsa pencere eski (gömülü) notlarıyla açılır.
