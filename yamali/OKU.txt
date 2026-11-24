@@ -1,0 +1,17 @@
+NetCHIEF Smart.exe — "Açıklama" penceresindeki hazır notları notlar.txt dosyasından okuyan yamalı sürüm.
+
+Kurulum
+  1. Kasadaki özgün "NetCHIEF Smart.exe" dosyasını yedekleyin.
+  2. Bu klasördeki "NetCHIEF Smart.exe" ve "notlar.txt" dosyalarını programın klasörüne kopyalayın
+     (config.ini ile aynı klasör).
+
+notlar.txt
+  - Her satır bir düğmedir; düğmeler satır sırasıyla soldan sağa, yukarıdan aşağıya dizilir.
+  - En çok 32 satır okunur; boş satırlar atlanır.
+  - 16 nota kadar 2 sütun (büyük yazı), daha fazlasında 3 sütun (küçük yazı) kullanılır.
+  - Dosyayı Not Defteri ile düzenleyip kaydedin, ardından programı kapatıp yeniden açın
+    (notlar program açılırken bir kez okunur).
+  - notlar.txt yoksa ya da boşsa pencere eski (gömülü) notlarıyla açılır.
+
+Yama, yalnızca Açıklama penceresine dokunur; programın başka hiçbir yeri değişmemiştir.
+Yamayı üreten kaynaklar: tools/notlar-yama
