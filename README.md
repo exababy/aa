@@ -66,6 +66,7 @@ SAS Smart Suite (restoran adisyon / POS) için **Node.js tabanlı, mobil önceli
 - Masalarda Tümü / Dolu / Boş filtresi; menüde tüm kategorilerde ürün arama
 - **Raporlar yalnızca kasiyere** görünür (yetki seviyesi 14'ün altı — orijinal uygulamadaki kural)
 - **Ayarlar:** yazı büyüklüğü, kalınlığı ve yazı tipi (cihazda saklanır)
+- **Ayrı satır:** sepette "+ Ayrı satır" ile aynı üründen ayrı bir satır açılır; mutfak fişinde ayrı yazılır (örn. 1,5 + 1,5 porsiyon)
 - **Yarım porsiyon:** SAS'ta ürün tipi 2 olan ürünlerde +½ düğmesi (0,5 / 1,5 porsiyon); kasiyer kategori bazında kapatabilir (adı "dürüm" içeren kategorilerde varsayılan kapalı)
 - **Menü düzeni (kasiyer):** kasada kullanılmayan kategoriler ve ürünler (örn. "Kurye Bedeli") Ayarlar'dan gizlenir; listeler sunucuda `data/` klasöründe saklanır
 - Raporlar: ödemeler ve satışlar (iş günü 06:00 başlangıcına göre)

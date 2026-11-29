@@ -381,7 +381,9 @@ async function viewOrder(table, fid, back = () => viewTables()) {
 
   const count = () => cart.reduce((a, i) => a + i.quantity, 0);
   const total = () => cart.reduce((a, i) => a + i.price * i.quantity, 0);
-  const line = (id) => cart.find((i) => i.id === id);
+  // Aynı ürün sepette birden çok ayrı satır olabilir (örn. 1,5 + 1,5 porsiyon); menüdeki düğmeler son satırı değiştirir.
+  const lines = (id) => cart.filter((i) => i.id === id);
+  const line = (id) => lines(id).pop();
   function change(p, delta) {
     let l = line(p.id);
     if (!l) { l = { id: p.id, name: p.name, price: p.price, half: !!p.half, quantity: 0, comment: '' }; cart.push(l); }
@@ -422,7 +424,7 @@ async function viewOrder(table, fid, back = () => viewTables()) {
       // Satıra dokunmak 1 adet ekler; yarım porsiyon satılabilen ürünlerde ayrıca +½ düğmesi vardır.
       return el('div', { class: 'prow' + (l ? ' selected' : '') },
         el('button', { class: 'padd', 'aria-label': `${p.name} ekle`, onclick: () => change(p, 1) },
-          l ? el('span', { class: 'qty' }, qty(l.quantity)) : null,
+          l ? el('span', { class: 'qty' }, lines(p.id).map((i) => qty(i.quantity)).join(' + ')) : null,
           el('span', { class: 'pname' }, p.name),
           el('span', { class: 'pprice' }, fmt(p.price))),
         half ? el('button', { class: 'phalf', 'aria-label': `${p.name} yarım porsiyon ekle`, onclick: () => change(p, 0.5) }, '+½') : null,
@@ -499,6 +501,7 @@ async function viewOrder(table, fid, back = () => viewTables()) {
     const saveBtn = el('button', { class: 'btn primary block', onclick: submit }, 'Siparişi kaydet');
     const noteInput = el('input', {
       class: 'note', placeholder: 'Adisyon notu (örn. ikram, telefon)', maxLength: 200, value: note,
+      lang: 'tr', autocomplete: 'on', autocorrect: 'on', spellcheck: true,
       'aria-label': 'Adisyon notu',
       oninput: (e) => { note = e.target.value; store.set(cartKey + ':note', note); },
     });
@@ -520,10 +523,20 @@ async function viewOrder(table, fid, back = () => viewTables()) {
             el('button', { 'aria-label': `${l.name} azalt`, onclick: () => { step(l, -1); } }, '−'),
             el('output', null, qty(l.quantity)),
             el('button', { class: 'plus', 'aria-label': `${l.name} artır`, onclick: () => { step(l, 1); } }, '+'))),
-        el('input', {
-          class: 'note', placeholder: 'Not (örn. acısız)', maxLength: 200, value: l.comment, 'aria-label': `${l.name} notu`,
-          oninput: (e) => { l.comment = e.target.value; store.set(cartKey, cart); },
-        }))));
+        el('div', { class: 'noterow' },
+          el('input', {
+            class: 'note', placeholder: 'Not (örn. acısız)', maxLength: 200, value: l.comment, 'aria-label': `${l.name} notu`,
+            lang: 'tr', autocomplete: 'on', autocorrect: 'on', spellcheck: true,
+            oninput: (e) => { l.comment = e.target.value; store.set(cartKey, cart); },
+          }),
+          // Aynı üründen ayrı bir satır açar: fişte ayrı yazılır (örn. 1,5 porsiyon + 1,5 porsiyon)
+          el('button', { class: 'splitbtn', 'aria-label': `${l.name} için ayrı satır ekle`, onclick: () => { split(l); } }, '+ Ayrı satır')))));
+    }
+    function split(l) {
+      if (cart.length >= 200) return;
+      cart.splice(cart.indexOf(l) + 1, 0, { ...l, comment: '' });
+      store.set(cartKey, cart);
+      paint();
     }
     function step(l, d) {
       l.quantity = Math.min(999, l.quantity + d * (l.half ? 0.5 : 1));

@@ -251,3 +251,14 @@ test('dürümlerde yarım porsiyon varsayılan kapalı; kasiyer kategori bazınd
   await call('/login', { cc: 'demo', username: 'garson', password: 'garson' });
   assert.equal((await call(`/categories/${durum.id}/half`, { half: true })).status, 403);
 });
+
+test('aynı ürün ayrı satırlar halinde gönderilebilir (1,5 + 1,5 porsiyon)', async () => {
+  await call('/login', { cc: 'demo', username: 'demo', password: 'demo' });
+  const free = (await call('/tables?field=1')).data.filter((t) => t.sid === 0).pop();
+  const order = await call('/orders', { fid: 1, tid: free.tableId, sid: 0, items: [{ id: 101, quantity: 1.5 }, { id: 101, quantity: 1.5, comment: 'acısız' }] });
+  assert.equal(order.status, 200);
+  const after = (await call('/tables?field=1')).data.find((t) => t.tableId === free.tableId);
+  const details = (await call('/sales/' + after.sid)).data;
+  assert.deepEqual(details.map((d) => d.quantity), [1.5, 1.5]);
+  assert.match(details[1].productName, /\(acısız\)$/);
+});
