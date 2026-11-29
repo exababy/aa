@@ -27,6 +27,16 @@ public static class NetgsmYama
     static Hashtable sonArama = new Hashtable();
     static int toplamArama;
     static string sonDurum = "";
+    static string durumCdr = "";
+    static string durumPanel = "";
+    // Canlı (çalarken) bildirim: rezervasyon panelinin Netgsm bildirimlerini yazdığı netgsm_calls.json adresi
+    static string panelAdres = "";
+    static bool pencere = true;
+    static bool panelMesgul;
+    static bool panelIlk = true;
+    static System.Threading.Timer panelZamanlayici;
+    static Hashtable panelGorulen = new Hashtable();
+    static ArrayList canli = new ArrayList();
 
     public static void Baslat()
     {
@@ -48,6 +58,8 @@ public static class NetgsmYama
                 else if (ad == "password" || ad == "sifre") sifre = deger;
                 else if (ad == "adres" && deger.Length > 0) adres = deger;
                 else if (ad == "cevapsiz") cevapsizlar = deger != "0";
+                else if (ad == "panel") panelAdres = deger;
+                else if (ad == "pencere") pencere = deger != "0";
                 else if (ad == "aralik") { int n; if (int.TryParse(deger, out n)) aralik = n; }
             }
             if (kullanici.Length == 0 || sifre.Length == 0) { Durum("netgsm.ini içinde usercode ve password gerekli."); return; }
@@ -56,18 +68,25 @@ public static class NetgsmYama
             ServicePointManager.SecurityProtocol = ServicePointManager.SecurityProtocol | (SecurityProtocolType)3072;
             zamanlayici = new System.Threading.Timer(new System.Threading.TimerCallback(Yokla), null, 4000, aralik * 1000);
             Durum("Başladı; " + aralik.ToString() + " saniyede bir sorgulanacak.");
+            if (panelAdres.Length > 0)
+                panelZamanlayici = new System.Threading.Timer(new System.Threading.TimerCallback(PanelYokla), null, 2000, 3000);
         }
         catch (Exception e) { Durum("Başlatılamadı: " + e.Message); }
     }
 
-    static void Durum(string mesaj)
+    static void Durum(string mesaj) { DurumYaz(mesaj, null); }
+    static void PanelDurum(string mesaj) { DurumYaz(null, mesaj); }
+    static void DurumYaz(string cdr, string panel)
     {
         try
         {
-            if (mesaj == sonDurum) return;
-            sonDurum = mesaj;
+            if (cdr != null) durumCdr = DateTime.Now.ToString("dd.MM.yyyy HH:mm:ss") + "  " + cdr;
+            if (panel != null) durumPanel = DateTime.Now.ToString("dd.MM.yyyy HH:mm:ss") + "  Canlı: " + panel;
+            string anahtar = (cdr ?? "") + "|" + (panel ?? "") + "|" + (cdr == null ? "p" : "c");
+            if (anahtar == sonDurum) return;
+            sonDurum = anahtar;
             File.WriteAllText(Path.Combine(Application.StartupPath, "netgsm-durum.txt"),
-                DateTime.Now.ToString("dd.MM.yyyy HH:mm:ss") + "  " + mesaj + "\r\n", Encoding.UTF8);
+                durumCdr + "\r\n" + (durumPanel.Length > 0 ? durumPanel + "\r\n" : ""), Encoding.UTF8);
         }
         catch (Exception) { }
     }
@@ -171,7 +190,7 @@ public static class NetgsmYama
         finally { mesgul = false; }
     }
 
-    // Çağrı kaydının SQL'i: aynı numara + saat bugün zaten varsa eklenmez
+    // Çağrı kaydının SQL'i: aynı numaranın 3 dakika içinde kaydı varsa (ör. çalarken eklendiyse) yeniden eklenmez
     public static string Sql(string no, DateTime tarih)
     {
         string saat = tarih.ToString("HH:mm:ss");
@@ -179,8 +198,86 @@ public static class NetgsmYama
             + "SELECT '" + no + "','N','" + saat + "','" + tarih.ToString("yyyy-MM-dd HH:mm:ss") + "',"
             + "(SELECT cid FROM lmv_customer WHERE cphone='" + no + "' AND inuse=1 LIMIT 1),"
             + "(SELECT cname FROM lmv_customer WHERE cphone='" + no + "' AND inuse=1 LIMIT 1) FROM DUAL "
-            + "WHERE NOT EXISTS (SELECT 1 FROM lmv_calls WHERE callerid='" + no + "' AND call_time='" + saat + "' "
-            + "AND call_date>='" + tarih.ToString("yyyy-MM-dd") + " 00:00:00')";
+            + "WHERE NOT EXISTS (SELECT 1 FROM lmv_calls WHERE callerid='" + no + "' "
+            + "AND call_date BETWEEN '" + tarih.AddSeconds(-180).ToString("yyyy-MM-dd HH:mm:ss") + "' AND '" + tarih.AddSeconds(180).ToString("yyyy-MM-dd HH:mm:ss") + "')";
+    }
+
+    // Arka planda: panelin çağrı dosyasını okur; ilk okumada var olanlar "görüldü" sayılır, sonradan beliren her
+    // kayıt o anda çalan bir aramadır.
+    static void PanelYokla(object durum)
+    {
+        if (panelMesgul) return;
+        panelMesgul = true;
+        try
+        {
+            string url = panelAdres + (panelAdres.IndexOf('?') >= 0 ? "&" : "?") + "t=" + DateTime.Now.Ticks.ToString();
+            HttpWebRequest istek = (HttpWebRequest)WebRequest.Create(url);
+            istek.Timeout = 8000;
+            istek.ReadWriteTimeout = 8000;
+            string metin;
+            using (WebResponse yanit = istek.GetResponse())
+            using (StreamReader okuyucu = new StreamReader(yanit.GetResponseStream(), Encoding.UTF8))
+                metin = okuyucu.ReadToEnd();
+            metin = metin.Trim();
+            if (!metin.StartsWith("[")) { PanelDurum("panel adresi çağrı listesi döndürmüyor."); return; }
+            JArray dizi = JArray.Parse(metin);
+            int yeni = 0;
+            lock (bekleyen)
+            {
+                for (int i = dizi.Count - 1; i >= 0; i--)
+                {
+                    JToken c = dizi[i];
+                    string kimlik = Convert.ToString(c["unique_id"], CultureInfo.InvariantCulture) + "|" + Convert.ToString(c["timestamp"], CultureInfo.InvariantCulture);
+                    if (panelGorulen.ContainsKey(kimlik)) continue;
+                    panelGorulen[kimlik] = 1;
+                    if (panelIlk) continue;
+                    string no = Numara(Convert.ToString(c["phone"], CultureInfo.InvariantCulture) ?? "");
+                    if (no.Length < 7) continue;
+                    DateTime simdi = DateTime.Now;
+                    bool ayniArama = sonArama.ContainsKey(no) && Math.Abs((simdi - (DateTime)sonArama[no]).TotalSeconds) <= 180;
+                    sonArama[no] = simdi;
+                    if (ayniArama) continue;
+                    canli.Add(no);
+                    yeni++;
+                }
+            }
+            if (panelIlk) { panelIlk = false; PanelDurum("panel bağlantısı tamam; çalan aramalar bekleniyor."); }
+            if (yeni > 0)
+            {
+                PanelDurum("çalan arama alındı.");
+                if (Application.OpenForms.Count > 0)
+                {
+                    Form f = Application.OpenForms[0];
+                    if (f != null && f.IsHandleCreated) f.BeginInvoke(new MethodInvoker(Canli));
+                }
+            }
+        }
+        catch (Exception e) { PanelDurum("panel okunamadı: " + e.Message); }
+        finally { panelMesgul = false; }
+    }
+
+    // Arayüz iş parçacığında: çalan aramayı programın kendi gelen arama akışına verir (kayıt + "arayan" penceresi)
+    static void Canli()
+    {
+        try
+        {
+            object[] isler;
+            lock (bekleyen)
+            {
+                isler = canli.ToArray();
+                canli.Clear();
+            }
+            Form ana = Application.OpenForms["MAINFORM"];
+            for (int i = 0; i < isler.Length; i++)
+            {
+                string no = (string)isler[i];
+                MethodInfo arama = (ana != null && pencere) ? ana.GetType().GetMethod("IPCall", new Type[] { typeof(string) }) : null;
+                if (arama != null) arama.Invoke(ana, new object[] { no });
+                else lock (bekleyen) { bekleyen.Add(new object[] { no, DateTime.Now, 1 }); }
+            }
+            Kaydet();
+        }
+        catch (Exception e) { PanelDurum("çalan arama işlenemedi: " + (e.InnerException != null ? e.InnerException.Message : e.Message)); }
     }
 
     // Arayüz iş parçacığında: bekleyen aramaları programın kendi veritabanı bağlantısıyla yazar, liste açıksa yeniler

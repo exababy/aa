@@ -20,6 +20,10 @@ Netgsm çağrı kayıtları (Çağrı Merkezi)
   - Program açıkken Netgsm'den bugünün görüşme kayıtları 45 saniyede bir okunur; gelen (ve isterseniz cevapsız)
     aramalar "Çağrı Merkezi" listesine düşer. Numaraya dokunup "Satış" ile paket siparişi eskisi gibi yazılır.
   - Arama, görüşme bittikten yaklaşık 1 dakika sonra listede görünür (Netgsm kaydı görüşme bitince oluşturur).
+  - Çalarken görmek için netgsm.ini içindeki "panel=" satırına rezervasyon panelinizin çağrı dosyasının adresini
+    yazın (index.php ile aynı klasördeki netgsm_calls.json). Program bu dosyayı 3 saniyede bir okur; yeni bir arama
+    belirdiğinde programın kendi "arayan" penceresini açar ve aramayı listeye ekler. "pencere=0" yazarsanız pencere
+    açılmaz, arama yalnızca listeye eklenir. Bu satır boşsa aramalar yalnızca görüşme bitince listeye düşer.
   - netgsm.ini yalnızca BİR kasada olmalı (Netgsm dakikada en çok 2 sorguya izin verir); diğer kasalar aramaları
     veritabanından görür. O kasanın internete çıkabilmesi gerekir.
   - Son durum ve hata mesajları programın klasöründeki "netgsm-durum.txt" dosyasına yazılır

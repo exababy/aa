@@ -10,3 +10,9 @@ password=
 cevapsiz=1
 # Sorgu araligi (saniye, en az 40)
 aralik=45
+
+# Calarken gormek icin: rezervasyon panelinizin cagri dosyasinin adresi (index.php ile ayni klasorde)
+# ornek: panel=https://alanadiniz.com/rezervasyon/netgsm_calls.json
+panel=
+# Calan aramada programin "arayan" penceresi acilsin mi (1 = evet, 0 = yalnizca listeye eklensin)
+pencere=1
