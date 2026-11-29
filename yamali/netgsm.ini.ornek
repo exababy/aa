@@ -1,0 +1,12 @@
+# Netgsm santral baglantisi - bu dosyayi "netgsm.ini" adiyla programin klasorune koyun.
+# Yalnizca BIR kasaya koyun: Netgsm dakikada en cok 2 sorguya izin verir.
+
+# Santral numaraniz (850... ya da 312... ile baslayan abone numarasi)
+usercode=
+# Netgsm panelinde tanimli, API yetkisi olan alt kullanicinin sifresi
+password=
+
+# Cevapsiz aramalar da listelensin mi (1 = evet, 0 = hayir)
+cevapsiz=1
+# Sorgu araligi (saniye, en az 40)
+aralik=45

@@ -12,3 +12,17 @@ dotnet build helper -c Release -o out/helper
 dotnet build patcher -c Release -o out/patcher
 dotnet out/patcher/patcher.dll "eski/NetCHIEF Smart.exe" out/helper/helper.dll "yamali/NetCHIEF Smart.exe"
 ```
+
+## Netgsm çağrı kayıtları
+
+- `netgsm/NetgsmYama.cs` — Netgsm Netsantral görüşme kayıtlarını (`api.netgsm.com.tr/netsantral/report`) düzenli
+  aralıkla okur, gelen aramaları programın kendi veritabanı bağlantısıyla `lmv_calls` tablosuna yazar; Çağrı Merkezi
+  ekranı bunları kendi koduyla listeler. Ayarlar exe'nin yanındaki `netgsm.ini` dosyasındadır.
+- `patcher2/Program.cs` — yardımcı sınıfın tamamını exe'ye kopyalar ve `MAINFORM.InitializeComponent` sonuna
+  `NetgsmYama.Baslat()` çağrısını ekler.
+
+```bash
+dotnet build netgsm -c Release -o out/netgsm
+dotnet build patcher2 -c Release -o out/patcher2
+dotnet out/patcher2/patcher2.dll "yamali/NetCHIEF Smart.exe" out/netgsm/netgsmhelper.dll NetgsmYama MAINFORM InitializeComponent Baslat "cikti/NetCHIEF Smart.exe"
+```

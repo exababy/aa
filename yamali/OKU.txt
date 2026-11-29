@@ -14,5 +14,16 @@ notlar.txt
     (notlar program açılırken bir kez okunur).
   - notlar.txt yoksa ya da boşsa pencere eski (gömülü) notlarıyla açılır.
 
-Yama, yalnızca Açıklama penceresine dokunur; programın başka hiçbir yeri değişmemiştir.
+Netgsm çağrı kayıtları (Çağrı Merkezi)
+  - "netgsm.ini.ornek" dosyasını "netgsm.ini" adıyla programın klasörüne kopyalayıp santral numaranızı (usercode)
+    ve API yetkili alt kullanıcı şifresini yazın. Dosya yoksa bu özellik kapalıdır.
+  - Program açıkken Netgsm'den bugünün görüşme kayıtları 45 saniyede bir okunur; gelen (ve isterseniz cevapsız)
+    aramalar "Çağrı Merkezi" listesine düşer. Numaraya dokunup "Satış" ile paket siparişi eskisi gibi yazılır.
+  - Arama, görüşme bittikten yaklaşık 1 dakika sonra listede görünür (Netgsm kaydı görüşme bitince oluşturur).
+  - netgsm.ini yalnızca BİR kasada olmalı (Netgsm dakikada en çok 2 sorguya izin verir); diğer kasalar aramaları
+    veritabanından görür. O kasanın internete çıkabilmesi gerekir.
+  - Son durum ve hata mesajları programın klasöründeki "netgsm-durum.txt" dosyasına yazılır
+    (ör. "Netgsm yanıtı: 30" = kullanıcı/şifre hatalı ya da API / IP izni yok).
+
+Yama, Açıklama penceresine kod ekler ve program açılışında Netgsm sorgusunu başlatır; başka hiçbir yer değişmemiştir.
 Yamayı üreten kaynaklar: tools/notlar-yama
