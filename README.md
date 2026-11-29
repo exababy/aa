@@ -39,8 +39,8 @@ kapalı (parametreli sorgular); fiyat her zaman sunucuda ürün kaydından alın
   terazi, kart okuyucu, Caller-ID cihazı ve müşteri ekranı bağlanmadı. Yazıcı tanımlı değilse fiş ekranda önizlenir.
 - Mobil API (SASncps, 8081), e-posta / SMS gönderimi, Senqron, Self Servis ve Hızlı Satış bölümleri taşınmadı;
   el terminalleri için eski program çalışmaya devam etmelidir.
-- Canlı veritabanında **denenmedi**: testler demo şemasıyla SQLite ve MariaDB üzerinde geçiyor, ancak gerçek
-  `netchief` şeması elimizde yok. İlk kurulumu veritabanının bir kopyasında deneyin.
+- Gerçek `netchief` veritabanının bir **kopyasında** denendi (sipariş, düzenleme, taşıma, ödeme, cari, kasa çıkış,
+  raporlar); canlı sunucuda ve eski programla aynı anda çalışırken henüz denenmedi.
 - Windows exe'si bu ortamda üretildi ama Windows'ta çalıştırılıp denenemedi.
 - Şifreler eski programla uyumluluk için veritabanında düz metin kalır.
 
