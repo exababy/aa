@@ -24,6 +24,8 @@ public static class NetgsmYama
     static int aralik = 45;
     static Hashtable gorulen = new Hashtable();
     static ArrayList bekleyen = new ArrayList();
+    static Hashtable sonArama = new Hashtable();
+    static int toplamArama;
     static string sonDurum = "";
 
     public static void Baslat()
@@ -109,29 +111,56 @@ public static class NetgsmYama
                 return;
             }
             JArray dizi = JArray.Parse(metin);
-            int yeni = 0;
-            lock (bekleyen)
+            // Bir arama santralde birkaç kayıt üretir (karşılama, kuyruk, dahili). Önce tüm gelen kayıtlar toplanır,
+            // saat sırasına dizilir; aynı numaranın 3 dakika içindeki kayıtları tek arama sayılır.
+            ArrayList ham = new ArrayList();
+            for (int i = 0; i < dizi.Count; i++)
             {
-                for (int i = 0; i < dizi.Count; i++)
+                JToken kayit = dizi[i];
+                string kimlik = Convert.ToString(kayit["uniqueid"], CultureInfo.InvariantCulture);
+                JArray degerler = kayit["values"] as JArray;
+                if (degerler == null) continue;
+                for (int j = 0; j < degerler.Count; j++)
                 {
-                    JToken kayit = dizi[i];
-                    string kimlik = (string)kayit["uniqueid"];
-                    JArray degerler = kayit["values"] as JArray;
-                    if (kimlik == null || degerler == null || degerler.Count == 0 || gorulen.ContainsKey(kimlik)) continue;
-                    JToken v = degerler[0];
+                    JToken v = degerler[j];
+                    string zaman = Convert.ToString(v["date"], CultureInfo.InvariantCulture);
+                    string anahtar = kimlik + "|" + zaman;
+                    if (gorulen.ContainsKey(anahtar)) continue;
+                    gorulen[anahtar] = 1;
                     int yon = -1;
                     int.TryParse(Convert.ToString(v["direction"], CultureInfo.InvariantCulture), out yon);
-                    gorulen[kimlik] = 1;
                     if (yon != 1 && !(yon == 2 && cevapsizlar)) continue; // yalnızca gelen aramalar
                     string no = Numara(Convert.ToString(v["source"], CultureInfo.InvariantCulture) ?? "");
                     DateTime tarih;
-                    if (no.Length < 7 || !DateTime.TryParseExact(Convert.ToString(v["date"], CultureInfo.InvariantCulture), "dd.MM.yyyy HH:mm:ss",
-                            CultureInfo.InvariantCulture, DateTimeStyles.None, out tarih)) continue;
-                    bekleyen.Add(new object[] { no, tarih, yon });
+                    if (no.Length < 7 || !DateTime.TryParseExact(zaman, "dd.MM.yyyy HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out tarih)) continue;
+                    ham.Add(new object[] { no, tarih, yon });
+                }
+            }
+            object[] sirali = ham.ToArray();
+            for (int a = 1; a < sirali.Length; a++)
+            {
+                object anahtar = sirali[a];
+                int b = a - 1;
+                while (b >= 0 && ((DateTime)((object[])sirali[b])[1]) > ((DateTime)((object[])anahtar)[1])) { sirali[b + 1] = sirali[b]; b--; }
+                sirali[b + 1] = anahtar;
+            }
+            int yeni = 0;
+            lock (bekleyen)
+            {
+                for (int i = 0; i < sirali.Length; i++)
+                {
+                    object[] k = (object[])sirali[i];
+                    string no = (string)k[0];
+                    DateTime tarih = (DateTime)k[1];
+                    bool ayniArama = sonArama.ContainsKey(no) && Math.Abs((tarih - (DateTime)sonArama[no]).TotalSeconds) <= 180;
+                    sonArama[no] = tarih;
+                    if (ayniArama) continue;
+                    bekleyen.Add(k);
                     yeni++;
                 }
             }
-            Durum("Bağlantı tamam; bugün " + dizi.Count.ToString() + " görüşme kaydı okundu.");
+            toplamArama += yeni;
+            Durum("Bağlantı tamam; bugün " + toplamArama.ToString() + " gelen arama bulundu (" + dizi.Count.ToString() + " santral kaydı).");
             if (yeni > 0 && Application.OpenForms.Count > 0)
             {
                 Form f = Application.OpenForms[0];
@@ -185,7 +214,6 @@ public static class NetgsmYama
                 if (Convert.ToInt32(etkilenen, CultureInfo.InvariantCulture) > 0) eklenen++;
             }
             if (eklenen == 0) return;
-            Durum("Bağlantı tamam; son sorguda " + eklenen.ToString() + " yeni arama listeye eklendi.");
             // Çağrı Merkezi açık ve bugünü gösteriyorsa listeyi programın kendi yenileme koduyla tazele
             Form ana = Application.OpenForms["MAINFORM"];
             if (ana == null) return;
