@@ -500,7 +500,7 @@ async function viewOrder(table, fid, back = () => viewTables()) {
     const totalEl = el('strong');
     const saveBtn = el('button', { class: 'btn primary block', onclick: submit }, 'Siparişi kaydet');
     const noteInput = el('input', {
-      class: 'note', placeholder: 'Adisyon notu (örn. ikram, telefon)', maxLength: 200, value: note,
+      class: 'note', placeholder: 'Adisyon notu (örn. ikram, telefon)', maxLength: 100, value: note,
       lang: 'tr', autocomplete: 'on', autocorrect: 'on', spellcheck: true,
       'aria-label': 'Adisyon notu',
       oninput: (e) => { note = e.target.value; store.set(cartKey + ':note', note); },

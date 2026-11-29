@@ -31,7 +31,7 @@ gün sonu, tahsilat iptal). İş kuralları ve SQL'ler eski exe'nin kaynak çöz
 
 **Eski programa göre farklar / eklenenler:** masada tutar ve süre her zaman görünür; yetkisi olmayan kullanıcıda
 iptal / indirim / bedelsiz için başka bir yetkilinin şifresi sorulur; kalem bazında not; rezervasyonda kişi / çocuk /
-masa alanları artık kaydedilir; cari bakiye her işlemde satış − tahsilat olarak yeniden hesaplanır; SQL enjeksiyonuna
+masa alanları artık kaydedilir; SQL enjeksiyonuna
 kapalı (parametreli sorgular); fiyat her zaman sunucuda ürün kaydından alınır.
 
 **Henüz yok / dikkat:**

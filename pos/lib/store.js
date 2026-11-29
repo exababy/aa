@@ -23,6 +23,8 @@ const stamp = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-$
 const parseStamp = (s) => new Date(String(s || '').replace(' ', 'T'));
 const active = (v) => v == null || Number(v) === 1;
 const clean = (v, max = 200) => String(v ?? '').trim().slice(0, max);
+/** Telefon kolonları varchar(11): yalnızca rakam, +90 / 90 öneki 0'a çevrilir. */
+const phone = (v) => String(v || '').replace(/\D/g, '').replace(/^90(?=5\d{9}$)/, '0').slice(0, 11);
 
 const METHODS = { 1: 'Nakit', 2: 'Kredi Kartı', 3: 'Kapalı' };
 const SPECIAL = [[/^rezervasyon$/i, 'rezervasyon'], [/^[çc]a[ğg]r[ıi] merkezi$/i, 'cagri'], [/^kasa [çc][ıi]k[ıi][şs]$/i, 'kasa']];
@@ -166,7 +168,7 @@ function createStore(db, cfg, printer) {
     const lines = Array.isArray(o.lines) ? o.lines : [];
     if (lines.length < 1 || lines.length > 200) throw new PosError('Adisyona eklenecek ürün yok.');
     const now = stamp();
-    const note = clean(o.note);
+    const note = clean(o.note, 84); // tag11 varchar(100); "Saat :  HH:mm - " öneki için yer bırakılır
     const alert = /^\d{2}:\d{2}$/.test(o.alert || '') ? o.alert : '';
     const sid = await db.tx(async (t) => {
       const field = await one(t, 'SELECT * FROM lmv_fields WHERE id=?', [o.fieldId]);
@@ -189,8 +191,8 @@ function createStore(db, cfg, printer) {
         if (l.joker) {
           // Joker ürün: serbest açıklama ve tutar (catid 999, prid 9999)
           unit = r2(l.joker.price);
-          if (!clean(l.joker.name, 60) || !(unit > 0)) throw new PosError('Joker ürün açıklaması veya tutarı geçersiz.');
-          p = { prid: 9999, prname: clean(l.joker.name, 60), catid: 999, prn: cfg.jokerPrinter, hm_c: 0, p_type: 0 };
+          if (!clean(l.joker.name, 50) || !(unit > 0)) throw new PosError('Joker ürün açıklaması veya tutarı geçersiz.');
+          p = { prid: 9999, prname: clean(l.joker.name, 50), catid: 999, prn: cfg.jokerPrinter, hm_c: 0, p_type: 0 };
         } else {
           p = await one(t, 'SELECT * FROM lmv_product WHERE prid=?', [l.id]);
           if (!p || !active(p.inuse)) throw new PosError('Ürün bulunamadı veya satışa kapalı.');
@@ -210,7 +212,7 @@ function createStore(db, cfg, printer) {
              pricegroup,salesprice,isprinted,prn,notprepare,hm_c,p_type,salesdate,comment)
            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?,?,?,?,?)`,
           [o.fieldId, o.tableId, head.sid, unit, p.prid, p.prname, q, num(p.catid), total, user.id, user.name,
-            gift ? 2 : 0, unit, p.prn || '', o.noprep ? 1 : 0, num(p.hm_c), type === 1 ? ' kg.' : '', now, clean(l.comment)],
+            gift ? 2 : 0, unit, p.prn || '', o.noprep ? 1 : 0, num(p.hm_c), type === 1 ? ' kg.' : '', now, clean(l.comment, 150)],
         );
       }
       await t.run('UPDATE lmv_sales SET isprinted=0, islocked=0, tag11=? WHERE sid=?', [alert ? `Saat :  ${alert} - ${note}` : note, head.sid]);
@@ -318,7 +320,7 @@ function createStore(db, cfg, printer) {
       const s = await openSale(t, sid);
       const value = r2(amount);
       if (!(value >= 0) || value >= r2(s.subtotal - s.paid)) throw new PosError('İndirim yapılacak tutar yanlış!');
-      await t.run('UPDATE lmv_sales SET discounted=?, discounttag=? WHERE sid=?', [value, value ? clean(tag, 100) : '', sid]);
+      await t.run('UPDATE lmv_sales SET discounted=?, discounttag=? WHERE sid=?', [value, value ? clean(tag, 50) : '', sid]);
       return recalc(t, sid);
     });
   }
@@ -410,14 +412,13 @@ function createStore(db, cfg, printer) {
   }
 
   // ---------- Ödeme ----------
-  /** Orijinal programın iki bakiye formülünden doğru olanı: cari satışlar − cari tahsilatlar. */
-  async function recalcBalance(t, cid) {
-    let balance = 0;
-    for (const p of await t.all('SELECT * FROM lmv_payments WHERE paymethoddetails=?', [cid])) {
-      if (num(p.paymethod) === 3) balance += num(p.totalprice);
-      else if (num(p.salesid) === 0 && (num(p.paymethod) === 1 || num(p.paymethod) === 2)) balance -= num(p.totalprice);
-    }
-    await t.run('UPDATE lmv_customer SET bakiye=? WHERE cid=?', [r2(balance), cid]);
+  /**
+   * Cari bakiye, orijinal programdaki gibi artımlı güncellenir (kapalı satış +, tahsilat −).
+   * Ödeme kayıtlarından yeniden hesaplanmaz: ödeme geçmişi dönem sonlarında temizlendiği için
+   * kayıtlı bakiye geçmiş dönemlerden devreden tutarı da içerir.
+   */
+  async function addBalance(t, cid, delta) {
+    await t.run('UPDATE lmv_customer SET bakiye=COALESCE(bakiye,0)+? WHERE cid=?', [r2(delta), cid]);
   }
   async function insertPayment(t, user, s, row) {
     const amount = r2(row.amount);
@@ -431,9 +432,9 @@ function createStore(db, cfg, printer) {
     await t.run(
       'INSERT INTO lmv_payments(fieldid,tableid,salesid,totalprice,userid,username,paymethod,paymethoddetails,pay_comment,pay_type,paytag,paydate) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
       [s.fieldId, s.tableId, s.sid, amount, user.id, user.name, row.method, customer ? customer.cid : 0, customer ? customer.cname : METHODS[row.method],
-        METHODS[row.method], clean(row.note, 100), stamp()],
+        METHODS[row.method], clean(row.note, 50), stamp()],
     );
-    if (customer) await recalcBalance(t, customer.cid);
+    if (customer) await addBalance(t, customer.cid, amount);
     return amount;
   }
   /**
@@ -495,13 +496,13 @@ function createStore(db, cfg, printer) {
     const info = await paymentsOf(number, byPayment);
     if (!info.payments.length) throw new PosError('Bu satışa ait tahsilat yok.');
     await db.tx(async (t) => {
-      const cids = new Set();
       for (const p of info.payments) {
         if (![1, 2, 3].includes(p.method)) continue;
         await t.run('DELETE FROM lmv_payments WHERE payid=?', [p.id]);
-        if (p.ref > 0) cids.add(p.ref);
+        // kapalı satış iptali bakiyeyi düşürür; cari tahsilat (satışsız nakit/kart) iptali bakiyeyi geri yükler
+        if (p.ref > 0 && p.method === 3) await addBalance(t, p.ref, -p.amount);
+        else if (p.ref > 0 && p.sid === 0) await addBalance(t, p.ref, p.amount);
       }
-      for (const cid of cids) await recalcBalance(t, cid);
       for (const l of info.lines) {
         await toDeleted(t, l.id, 'Tahsilat İptal');
         await t.run('DELETE FROM lmv_salesdetails WHERE detailedsalesid=?', [l.id]);
@@ -554,7 +555,7 @@ function createStore(db, cfg, printer) {
   function customerInput(b) {
     const name = clean(b.name, 100);
     if (!name) throw new PosError('Adı Soyadı geçerli değil !');
-    return [name, clean(b.address, 250), String(b.phone || '').replace(/[^\d+]/g, '').slice(0, 20), clean(b.note, 250)];
+    return [name, clean(b.address, 180), phone(b.phone), clean(b.note, 180)];
   }
   async function saveCustomer(cid, b) {
     const v = customerInput(b);
@@ -586,15 +587,17 @@ function createStore(db, cfg, printer) {
     return db.tx(async (t) => {
       const c = await customerOf(t, cid);
       if (!c) throw new PosError('Lütfen Müşteri seçiniz !');
+      let sum = 0;
       for (const row of rows) {
         const value = r2(row.amount);
         if (!(value > 0) || ![1, 2].includes(row.method)) throw new PosError('Tahsilat tutarı veya türü geçersiz.');
+        sum = r2(sum + value);
         await t.run(
           'INSERT INTO lmv_payments(fieldid,tableid,salesid,totalprice,userid,username,paymethod,paymethoddetails,pay_comment,pay_type,paydate) VALUES (0,0,0,?,?,?,?,?,?,?,?)',
           [value, user.id, user.name, row.method, cid, METHODS[row.method], c.cname, stamp()],
         );
       }
-      await recalcBalance(t, cid);
+      await addBalance(t, cid, -sum);
       return customerOut(await one(t, 'SELECT * FROM lmv_customer WHERE cid=?', [cid]));
     });
   }
@@ -625,7 +628,7 @@ function createStore(db, cfg, printer) {
     const name = clean(b.name, 100);
     if (!name) throw new PosError('Müşteri alanı geçersiz.');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(b.date || '')) throw new PosError('Tarih geçersiz.');
-    const v = [name, String(b.phone || '').replace(/[^\d+]/g, '').slice(0, 20), b.date, clean(b.time, 5), clean(b.note, 250)];
+    const v = [name, phone(b.phone), b.date, clean(b.time, 5), clean(b.note, 180)];
     let rid = id;
     if (id) await db.run('UPDATE lmv_rezerv SET rname=?, rphone=?, rdate=?, rtime=?, rcomment=? WHERE rid=?', [...v, id]);
     else rid = (await db.run('INSERT INTO lmv_rezerv(rname,rphone,rdate,rtime,rcomment) VALUES (?,?,?,?,?)', v)).insertId;
@@ -751,13 +754,13 @@ function createStore(db, cfg, printer) {
         .sort((a, b) => a.group.localeCompare(b.group, 'tr') || a.name.localeCompare(b.name, 'tr'));
     },
     async saveProduct(id, b) {
-      const name = req(b.name, 'Ürün Adı');
+      const name = req(b.name, 'Ürün Adı', 50);
       const p = r2(b.price);
       if (typeof b.price !== 'number' || !(p >= 0 && p < 1e7)) throw new PosError('Fiyat alanı geçersiz!');
       const cat = await one(db, 'SELECT * FROM lmv_menu_cat_top WHERE id=?', [b.cat]);
       if (!cat) throw new PosError('Ürün Grubu alanı geçersiz!');
       if (![0, 1, 2].includes(b.type)) throw new PosError('Birim alanı geçersiz!');
-      const prn = clean(b.prn, 30);
+      const prn = clean(b.prn, 10); // lmv_salesdetails.prn varchar(10)
       if (id) await db.run('UPDATE lmv_product SET prname=?, catid=?, price=?, price_s=?, prn=?, p_type=? WHERE prid=?', [name, cat.id, p, p, prn, b.type, id]);
       else await db.run('INSERT INTO lmv_product(prname,catid,price,price_s,price_fd,price_yr,prn,p_type) VALUES (?,?,?,?,?,?,?,?)', [name, cat.id, p, p, p, p, prn, b.type]);
       return { ok: true };
@@ -789,15 +792,15 @@ function createStore(db, cfg, printer) {
     },
     users: async () => (await db.all('SELECT * FROM lmv_users ORDER BY id')).map((u) => ({ id: u.id, name: u.name, card: u.crid || '', userauth: num(u.userauth) })),
     async saveUser(id, b) {
-      const name = req(b.name, 'Kullanıcı Adı', 50);
+      const name = req(b.name, 'Kullanıcı Adı', 20);
       const dup = await one(db, 'SELECT id FROM lmv_users WHERE name=?', [name]);
       if (dup && dup.id !== id) throw new PosError('Bu kullanıcı adı kullanılıyor.');
-      const card = clean(b.card, 50);
+      const card = clean(b.card, 20);
       if (id) {
         await db.run('UPDATE lmv_users SET name=?, crid=? WHERE id=?', [name, card, id]);
-        if (b.password) await db.run('UPDATE lmv_users SET password=? WHERE id=?', [String(b.password).slice(0, 50), id]);
+        if (b.password) await db.run('UPDATE lmv_users SET password=? WHERE id=?', [String(b.password).slice(0, 12), id]);
       } else {
-        await db.run('INSERT INTO lmv_users(name,password,auth,crid) VALUES (?,?,14,?)', [name, req(b.password, 'Şifre', 50), card]);
+        await db.run('INSERT INTO lmv_users(name,password,auth,crid) VALUES (?,?,14,?)', [name, req(b.password, 'Şifre', 12), card]);
       }
       return { ok: true };
     },

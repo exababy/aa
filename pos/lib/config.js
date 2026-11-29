@@ -64,6 +64,7 @@ function load(env = process.env) {
     },
     dayStartMinutes: (h || 0) * 60 + (m || 0),
     tableCount: Math.min(500, Math.max(1, Number(env.POS_TABLE_COUNT || 72) || 72)),
+    multiMenu: String(pick('POS_MULTI_MENU', 'main.multimenu', '0')) !== '0',
     packId: pick('POS_PACK_ID', 'main.pack_id', 'PKT'),
     payPrompt: String(pick('POS_PAY_PROMPT', 'main.paypromt', '1')) === '1',
     lockTimeoutMs: Number(env.POS_LOCK_TIMEOUT_MS || 0),

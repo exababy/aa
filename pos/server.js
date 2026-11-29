@@ -127,7 +127,7 @@ async function createApp(opts = {}) {
 
   r.get('/me', wrap(async (req) => ({
     user: req.user, restaurant: cfg.restaurant, demo: cfg.demo, notes: cfg.notes, cancelReasons: cfg.cancelReasons, staffRoles: cfg.staffRoles,
-    payPrompt: cfg.payPrompt, lockTimeoutMs: cfg.lockTimeoutMs, today: store.businessDay(), tableCount: cfg.tableCount,
+    payPrompt: cfg.payPrompt, multiMenu: cfg.multiMenu, lockTimeoutMs: cfg.lockTimeoutMs, today: store.businessDay(), tableCount: cfg.tableCount,
     managers: (await store.users()).filter((u) => u.manager).map((u) => ({ id: u.id, name: u.name })),
   })));
   r.get('/fields', wrap(() => store.fields()));

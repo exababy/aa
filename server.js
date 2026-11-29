@@ -295,7 +295,7 @@ r.post('/orders', wrap(async (req, res) => {
     };
   });
   // Adisyon notu (SaveSales 'comm' parametresi)
-  const comm = typeof b.comm === 'string' ? b.comm.trim().slice(0, 200) : '';
+  const comm = typeof b.comm === 'string' ? b.comm.replace(/['\\]/g, ' ').trim().slice(0, 100) : ''; // tag11 varchar(100); sunucu SQL'e kaçışsız yazar
   // uid / uname istemciden değil oturumdan alınır
   const blocked = items.find((it) => hidden.has(it.id));
   if (blocked) throw new BadRequest(`"${hidden.get(blocked.id)}" menüde gizli; sepetten çıkarın.`);

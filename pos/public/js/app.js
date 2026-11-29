@@ -150,7 +150,8 @@ function renderLeft() {
     const alts = new Set(S.menu.categories.map((c) => c.alt));
     const cats = S.menu.categories.filter((c) => c.alt === S.alt && (!c.kasiyerOnly || S.me.manager));
     body = el('div', { class: 'lbody' },
-      alts.size > 1 && el('button', { class: 'shift', onclick: () => { S.alt = S.alt === 1 ? 2 : 1; S.cat = null; render(); } }, S.alt === 1 ? 'Gündüz' : 'Gece'),
+      // Gündüz / Gece menü değişimi yalnızca MultiMenu açıkken görünür (orijinal davranış)
+      S.cfg.multiMenu && alts.size > 1 && el('button', { class: 'shift', onclick: () => { S.alt = S.alt === 1 ? 2 : 1; S.cat = null; render(); } }, S.alt === 1 ? 'Gündüz' : 'Gece'),
       el('div', { class: 'cats' }, cats.map((c) => el('button', { class: `catbtn ${c === S.cat ? 'on' : ''}`, onclick: () => selectCat(c) }, c.name))));
   }
   R.left.replaceChildren(tabs, body,
