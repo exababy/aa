@@ -31,7 +31,7 @@ public static class NetgsmYama
     static string durumPanel = "";
     // Canlı (çalarken) bildirim: rezervasyon panelinin Netgsm bildirimlerini yazdığı netgsm_calls.json adresi
     static string panelAdres = "";
-    static bool pencere = true;
+    static bool pencere = false; // çalan aramada "arayan" penceresi: varsayılan kapalı, netgsm.ini içinde pencere=1 ile açılır
     static bool panelMesgul;
     static bool panelIlk = true;
     static System.Threading.Timer panelZamanlayici;
@@ -59,7 +59,7 @@ public static class NetgsmYama
                 else if (ad == "adres" && deger.Length > 0) adres = deger;
                 else if (ad == "cevapsiz") cevapsizlar = deger != "0";
                 else if (ad == "panel") panelAdres = deger;
-                else if (ad == "pencere") pencere = deger != "0";
+                else if (ad == "pencere") pencere = deger == "1";
                 else if (ad == "aralik") { int n; if (int.TryParse(deger, out n)) aralik = n; }
             }
             if (kullanici.Length == 0 || sifre.Length == 0) { Durum("netgsm.ini içinde usercode ve password gerekli."); return; }
