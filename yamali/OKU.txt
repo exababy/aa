@@ -38,6 +38,14 @@ Paket servis fişinde IBAN
   - Dosya her yazdırmada yeniden okunur; değiştirince programı kapatıp açmak gerekmez.
   - iban.txt yoksa ya da boşsa fiş eskisi gibi basılır.
 
-Yama; Açıklama penceresine, program açılışına (Netgsm sorgusu) ve paket fişinin alt satırına kod ekler;
-başka hiçbir yer değişmemiştir.
+Paket bölümünde ADRES düğmesi
+  - Sipariş panelinde ALARM düğmesinin yanında, yalnızca paket bölümleri (Paket Servis vb.) seçiliyken "ADRES"
+    düğmesi görünür. Önce paket masası seçilir, sonra düğmeye basılır.
+  - Açılan pencerede telefon yazılır ya da soldaki "Son Arayanlar" listesinden seçilir. Numara kayıtlıysa ad ve
+    adres kendiliğinden gelir; değilse yazılır. "Kaydet" müşteriyi kaydeder (varsa günceller) ve seçili paket
+    masasına atar; paket fişi ad, telefon ve adresi bu kayıttan basar.
+  - Ek dosya gerektirmez.
+
+Yama; Açıklama penceresine, program açılışına (Netgsm sorgusu ve ADRES düğmesi) ve paket fişinin alt satırına
+kod ekler; başka hiçbir yer değişmemiştir.
 Yamayı üreten kaynaklar: tools/notlar-yama

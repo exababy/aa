@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net452</TargetFramework><OutputType>Library</OutputType><LangVersion>5</LangVersion><Optimize>true</Optimize><DebugType>none</DebugType><GenerateAssemblyInfo>false</GenerateAssemblyInfo><AssemblyName>adreshelper</AssemblyName></PropertyGroup>
+  <ItemGroup><PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  <Reference Include="System.Windows.Forms" />
+  <Reference Include="System.Drawing" />
+  <Reference Include="ADODB"><HintPath>../../../eski/adodb.dll</HintPath><EmbedInteropTypes>false</EmbedInteropTypes></Reference></ItemGroup>
+</Project>

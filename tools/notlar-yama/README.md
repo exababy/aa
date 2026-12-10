@@ -37,3 +37,13 @@ dotnet out/patcher2/patcher2.dll "yamali/NetCHIEF Smart.exe" out/netgsm/netgsmhe
 dotnet build iban -c Release -o out/iban && dotnet build patcher3 -c Release -o out/patcher3
 dotnet out/patcher3/patcher3.dll "yamali/NetCHIEF Smart.exe" out/iban/ibanhelper.dll IbanYama print_paket_hazirlik "cikti/NetCHIEF Smart.exe"
 ```
+
+## Paket bölümünde ADRES düğmesi
+
+- `adres/PaketAdresYama.cs` — ALARM düğmesinin yanına, yalnızca paket bölümlerinde görünen "ADRES" düğmesini ve
+  telefon / adres penceresini ekler; müşteriyi `lmv_customer` tablosuna yazar ve seçili paket masasına atar.
+
+```bash
+dotnet build adres -c Release -o out/adres
+dotnet out/patcher2/patcher2.dll "yamali/NetCHIEF Smart.exe" out/adres/adreshelper.dll PaketAdresYama MAINFORM InitializeComponent Kur "cikti/NetCHIEF Smart.exe"
+```
