@@ -28,6 +28,9 @@ public static class PaketAdresYama
     static int masaNo;
     static string bolumId = "0";
     static bool dolduruluyor;
+    static Timer yenileZaman;
+    static int yenileKalan;
+    static DateTime sonNetgsm = DateTime.MinValue;
 
     public static void Kur()
     {
@@ -155,6 +158,7 @@ public static class PaketAdresYama
             Form f = PencereKur();
             try { Doldur(); } catch (Exception) { }
             f.ShowDialog(ana);
+            if (yenileZaman != null) yenileZaman.Stop();
             f.Dispose();
             pencere = null;
         }
@@ -184,7 +188,15 @@ public static class PaketAdresYama
         f.Font = new Font("Segoe UI", 11f);
         f.BackColor = Color.FromArgb(240, 240, 240);
 
-        f.Controls.Add(Etiket("Son Arayanlar (bugün)", 12, 10, 340));
+        f.Controls.Add(Etiket("Son Arayanlar (bugün)", 12, 10, 230));
+        Button yenile = new Button();
+        yenile.Text = "YENİLE";
+        yenile.Font = new Font("Segoe UI", 10f, FontStyle.Bold);
+        yenile.BackColor = Color.LightGray;
+        yenile.UseVisualStyleBackColor = false;
+        yenile.SetBounds(254, 4, 110, 31);
+        yenile.Click += new EventHandler(YenileTikla);
+        f.Controls.Add(yenile);
         liste = new ListView();
         liste.View = View.Details;
         liste.FullRowSelect = true;
@@ -279,16 +291,7 @@ public static class PaketAdresYama
     // Pencere açılırken: bugünün arayanları ve masaya daha önce atanmış müşteri
     static void Doldur()
     {
-        string bugun = DateTime.Today.ToString("yyyy-MM-dd");
-        ArrayList aramalar = Sorgu("select call_time, callerid, IFNULL(customer,'') from lmv_calls where call_date>='" + bugun + " 00:00:00' order by cid desc limit 40");
-        for (int i = 0; i < aramalar.Count; i++)
-        {
-            string[] r = (string[])aramalar[i];
-            ListViewItem it = new ListViewItem(r[0].Length > 5 ? r[0].Substring(0, 5) : r[0]);
-            it.SubItems.Add(r[1]);
-            it.SubItems.Add(r[2]);
-            liste.Items.Add(it);
-        }
+        AramalariYukle();
         Control musteriNo = Bul("Button5");
         int cid = 0;
         if (musteriNo != null && musteriNo.Tag != null) int.TryParse(Convert.ToString(musteriNo.Tag, CultureInfo.InvariantCulture), out cid);
@@ -302,6 +305,84 @@ public static class PaketAdresYama
             ArrayList m = Sorgu("select cid, cname, caddress, cphone from lmv_customer where cid=" + cid.ToString() + " limit 1");
             if (m.Count > 0) Yukle((string[])m[0]);
         }
+    }
+
+    // Bugünün arayanlarını veritabanından yeniden okur
+    static int AramalariYukle()
+    {
+        string bugun = DateTime.Today.ToString("yyyy-MM-dd");
+        ArrayList aramalar = Sorgu("select call_time, callerid, IFNULL(customer,'') from lmv_calls where call_date>='" + bugun + " 00:00:00' order by cid desc limit 40");
+        liste.BeginUpdate();
+        liste.Items.Clear();
+        for (int i = 0; i < aramalar.Count; i++)
+        {
+            string[] r = (string[])aramalar[i];
+            ListViewItem it = new ListViewItem(r[0].Length > 5 ? r[0].Substring(0, 5) : r[0]);
+            it.SubItems.Add(r[1]);
+            it.SubItems.Add(r[2]);
+            liste.Items.Add(it);
+        }
+        liste.EndUpdate();
+        return aramalar.Count;
+    }
+
+    // YENİLE: listeyi hemen yeniden okur; Netgsm bağlantısı kuruluysa beklemeden yeni bir sorgu da başlatır ve
+    // gelen kayıtlar listeye düşsün diye birkaç saniye boyunca listeyi tekrar okur.
+    static void YenileTikla(object s, EventArgs e)
+    {
+        try
+        {
+            int adet = AramalariYukle();
+            durum.Text = "Liste yenilendi (" + adet.ToString() + " arama).";
+            if ((DateTime.Now - sonNetgsm).TotalSeconds >= 30)
+            {
+                Type netgsm = Assembly.GetExecutingAssembly().GetType("NetCHIEF_Smart.NetgsmYama");
+                if (netgsm != null && netgsm.GetMethod("Yokla", BindingFlags.NonPublic | BindingFlags.Static) != null)
+                {
+                    sonNetgsm = DateTime.Now;
+                    System.Threading.ThreadPool.QueueUserWorkItem(new System.Threading.WaitCallback(NetgsmCek));
+                    durum.Text = "Liste yenilendi; Netgsm'den yeni aramalar soruluyor...";
+                }
+            }
+            if (yenileZaman == null)
+            {
+                yenileZaman = new Timer();
+                yenileZaman.Interval = 2500;
+                yenileZaman.Tick += new EventHandler(YenileTik);
+            }
+            yenileKalan = 3;
+            yenileZaman.Start();
+        }
+        catch (Exception ex) { durum.Text = "Yenilenemedi: " + ex.Message; }
+    }
+
+    static void NetgsmCek(object durumNesnesi)
+    {
+        try
+        {
+            Type netgsm = Assembly.GetExecutingAssembly().GetType("NetCHIEF_Smart.NetgsmYama");
+            netgsm.GetMethod("Yokla", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new object[] { null });
+        }
+        catch (Exception) { }
+    }
+
+    static void YenileTik(object s, EventArgs e)
+    {
+        try
+        {
+            yenileKalan--;
+            if (yenileKalan <= 0 || pencere == null || pencere.IsDisposed) { yenileZaman.Stop(); if (yenileKalan > 0) return; }
+            if (pencere == null || pencere.IsDisposed) return;
+            string seciliTel = liste.SelectedItems.Count > 0 ? liste.SelectedItems[0].SubItems[1].Text : "";
+            int adet = AramalariYukle();
+            if (yenileKalan <= 0) durum.Text = "Liste güncel (" + adet.ToString() + " arama).";
+            if (seciliTel.Length == 0) return;
+            dolduruluyor = true;
+            for (int i = 0; i < liste.Items.Count; i++)
+                if (liste.Items[i].SubItems[1].Text == seciliTel) { liste.Items[i].Selected = true; break; }
+            dolduruluyor = false;
+        }
+        catch (Exception) { dolduruluyor = false; }
     }
 
     static string SayiYap(string s)
@@ -337,7 +418,7 @@ public static class PaketAdresYama
     {
         try
         {
-            if (liste.SelectedItems.Count == 0) return;
+            if (liste.SelectedItems.Count == 0 || dolduruluyor) return;
             dolduruluyor = true;
             tTel.Text = Numara(liste.SelectedItems[0].SubItems[1].Text);
             tAd.Text = "";
