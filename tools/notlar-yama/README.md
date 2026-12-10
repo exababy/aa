@@ -29,14 +29,11 @@ dotnet out/patcher2/patcher2.dll "yamali/NetCHIEF Smart.exe" out/netgsm/netgsmhe
 
 ## Paket fişinde IBAN
 
-- `iban/IbanYama.cs` — exe'nin yanındaki `iban.txt` içeriğini okur.
-- `patcher3/Program.cs` — sınıfı exe'ye kopyalar ve `print_paket_hazirlik` yöntemlerindeki "SAS Smart Suite…"
-  `DrawString` çağrısının metin, punto, stil ve sol boşluk değerlerini bu sınıftan geçirir.
+- `iban/IbanYama.cs` — exe'nin yanındaki `iban.txt` içeriğini okur ve "Şirket IBAN Bilgileri" başlığıyla çizer.
+- `patcher3/Program.cs` — sınıfı exe'ye kopyalar; `print_paket_hazirlik` yöntemlerinde ürün başlığından önce
+  `IbanYama.Ciz` çağrısını, kâğıt boyu hesabına `IbanYama.KagitBoyu` çağrısını ekler.
 
-```bash
-dotnet build iban -c Release -o out/iban && dotnet build patcher3 -c Release -o out/patcher3
-dotnet out/patcher3/patcher3.dll "yamali/NetCHIEF Smart.exe" out/iban/ibanhelper.dll IbanYama print_paket_hazirlik "cikti/NetCHIEF Smart.exe"
-```
+Dört yamanın tamamını özgün exe'den başlayarak uygulamak için: `hepsi.sh` (yollar betiğin içinde).
 
 ## Paket bölümünde ADRES düğmesi
 

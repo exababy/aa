@@ -20,8 +20,6 @@ public static class PaketAdresYama
     static TextBox tTel;
     static TextBox tAd;
     static TextBox tAdres;
-    static TextBox tIban;
-    static string ibanIlk = "";
     static ListView liste;
     static Label durum;
     static int seciliCid;
@@ -184,7 +182,7 @@ public static class PaketAdresYama
         f.ShowInTaskbar = false;
         f.StartPosition = FormStartPosition.CenterParent;
         f.AutoScaleMode = AutoScaleMode.None;
-        f.ClientSize = new Size(770, 512);
+        f.ClientSize = new Size(770, 452);
         f.Font = new Font("Segoe UI", 11f);
         f.BackColor = Color.FromArgb(240, 240, 240);
 
@@ -207,7 +205,7 @@ public static class PaketAdresYama
         liste.Columns.Add("Saat", 78);
         liste.Columns.Add("Telefon", 128);
         liste.Columns.Add("Müşteri", 140);
-        liste.SetBounds(12, 38, 352, 462);
+        liste.SetBounds(12, 38, 352, 402);
         liste.SelectedIndexChanged += new EventHandler(ListeSecildi);
         f.Controls.Add(liste);
 
@@ -241,26 +239,14 @@ public static class PaketAdresYama
         tAdres.Font = new Font("Segoe UI", 13f);
         tAdres.Multiline = true;
         tAdres.MaxLength = 180;
-        tAdres.SetBounds(380, 186, 378, 96);
+        tAdres.SetBounds(380, 186, 378, 150);
         tAdres.GotFocus += new EventHandler(Klavye);
         f.Controls.Add(tAdres);
-
-        // Paket fişinin altına basılan şirket IBAN bilgileri (programın klasöründeki iban.txt)
-        f.Controls.Add(Etiket("Şirket IBAN Bilgileri (paket fişine basılır)", 380, 292, 378));
-        tIban = new TextBox();
-        tIban.Font = new Font("Segoe UI", 12f);
-        tIban.Multiline = true;
-        tIban.MaxLength = 180;
-        tIban.SetBounds(380, 320, 378, 70);
-        tIban.GotFocus += new EventHandler(Klavye);
-        f.Controls.Add(tIban);
-        ibanIlk = IbanOku();
-        tIban.Text = ibanIlk;
 
         durum = new Label();
         durum.Font = new Font("Segoe UI", 10f, FontStyle.Italic);
         durum.ForeColor = Color.FromArgb(0, 90, 160);
-        durum.SetBounds(380, 398, 378, 22);
+        durum.SetBounds(380, 342, 378, 22);
         f.Controls.Add(durum);
 
         Button vazgec = new Button();
@@ -270,7 +256,7 @@ public static class PaketAdresYama
         vazgec.ForeColor = Color.White;
         vazgec.UseVisualStyleBackColor = false;
         vazgec.DialogResult = DialogResult.Cancel;
-        vazgec.SetBounds(380, 438, 150, 62);
+        vazgec.SetBounds(380, 378, 150, 62);
         f.Controls.Add(vazgec);
         f.CancelButton = vazgec;
         Button tamam = new Button();
@@ -279,7 +265,7 @@ public static class PaketAdresYama
         tamam.BackColor = Color.Green;
         tamam.ForeColor = Color.White;
         tamam.UseVisualStyleBackColor = false;
-        tamam.SetBounds(536, 438, 222, 62);
+        tamam.SetBounds(536, 378, 222, 62);
         tamam.Click += new EventHandler(Kaydet);
         f.Controls.Add(tamam);
 
@@ -456,44 +442,10 @@ public static class PaketAdresYama
         catch (Exception) { }
     }
 
-    static string IbanYolu() { return Path.Combine(Application.StartupPath, "iban.txt"); }
-
-    static string IbanOku()
-    {
-        try
-        {
-            if (!File.Exists(IbanYolu())) return "";
-            byte[] ham = File.ReadAllBytes(IbanYolu());
-            string metin;
-            try { metin = new UTF8Encoding(false, true).GetString(ham); }
-            catch (Exception)
-            {
-                try { metin = Encoding.GetEncoding(1254).GetString(ham); }
-                catch (Exception) { metin = Encoding.Default.GetString(ham); }
-            }
-            return metin.Trim().Trim('\uFEFF').Trim().Replace("\r\n", "\n").Replace("\n", "\r\n");
-        }
-        catch (Exception) { return ""; }
-    }
-
     static void Kaydet(object s, EventArgs e)
     {
         try
         {
-            // IBAN değiştiyse iban.txt güncellenir; kutu boşaltılırsa fişte IBAN basılmaz
-            string iban = tIban.Text.Trim();
-            if (iban != ibanIlk.Trim())
-            {
-                File.WriteAllText(IbanYolu(), iban.Length > 0 ? iban + "\r\n" : "", new UTF8Encoding(true));
-                ibanIlk = iban;
-            }
-            // Yalnızca IBAN düzenlendiyse (telefon ve ad boş) müşteri kaydı yapılmadan kapanır
-            if (tTel.Text.Trim().Length == 0 && tAd.Text.Trim().Length == 0 && tAdres.Text.Trim().Length == 0)
-            {
-                pencere.DialogResult = DialogResult.OK;
-                pencere.Close();
-                return;
-            }
             string tel = Numara(tTel.Text);
             string ad = Temiz(tAd.Text, 100);
             string adres = Temiz(tAdres.Text, 180);

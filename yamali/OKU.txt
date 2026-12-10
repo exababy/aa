@@ -31,10 +31,10 @@ Netgsm çağrı kayıtları (Çağrı Merkezi)
 
 Paket servis fişinde IBAN
   - "iban.txt.ornek" dosyasını "iban.txt" adıyla programın klasörüne kopyalayıp içine hesap sahibini ve IBAN'ı yazın.
-  - Paket servis fişinin en altındaki "SAS Smart Suite" satırının yerine bu dosyanın içeriği basılır (9 punto, kalın).
-    Kasadan ve el terminalinden yazdırılan paket fişlerinin ikisinde de geçerlidir; diğer fişler değişmez.
-  - En çok 4 satır ve satır başına 44 karakter basılır. Kâğıt boyu programda sabit hesaplandığı için 2 satırı
-    geçmemeniz önerilir.
+  - Paket servis fişinde müşteri / adres bilgilerinin altına, ürün listesinden önce "Şirket IBAN Bilgileri" başlığıyla
+    bu dosyanın içeriği basılır. Kasadan ve el terminalinden yazdırılan paket fişlerinin ikisinde de geçerlidir;
+    diğer fişler ve fişin en altındaki satır değişmez.
+  - En çok 4 satır ve satır başına 44 karakter basılır; kâğıt boyu eklenen satırlar kadar uzatılır.
   - Dosya her yazdırmada yeniden okunur; değiştirince programı kapatıp açmak gerekmez.
   - iban.txt yoksa ya da boşsa fiş eskisi gibi basılır.
 
@@ -47,11 +47,8 @@ Paket bölümünde ADRES düğmesi
   - Aranan numara listede yoksa "YENİLE" düğmesine basın: liste yeniden okunur; Netgsm bağlantısı kuruluysa
     beklemeden yeni bir sorgu da yapılır ve gelen aramalar birkaç saniye içinde listeye düşer. Netgsm, aramayı
     görüşme bittikten sonra kayda geçirir; yeni biten bir arama için bir dakika kadar sonra yeniden deneyin.
-  - Pencerenin altındaki "Şirket IBAN Bilgileri" kutusu, paket fişine basılan IBAN'ı gösterir ve değiştirmenizi
-    sağlar (iban.txt dosyasını günceller). Yalnızca IBAN'ı değiştirmek için telefon ve adı boş bırakıp Kaydet'e
-    basmak yeterlidir. Kutu boşaltılırsa fişte IBAN basılmaz.
   - Ek dosya gerektirmez.
 
-Yama; Açıklama penceresine, program açılışına (Netgsm sorgusu ve ADRES düğmesi) ve paket fişinin alt satırına
+Yama; Açıklama penceresine, program açılışına (Netgsm sorgusu ve ADRES düğmesi) ve paket fişinin basımına
 kod ekler; başka hiçbir yer değişmemiştir.
 Yamayı üreten kaynaklar: tools/notlar-yama

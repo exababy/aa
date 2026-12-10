@@ -56,29 +56,58 @@ foreach (var m in src.Methods) {
 }
 T Check<T>(TypeReference declaring, T imported) { if (declaring.Scope is ModuleDefinition && declaring.FullName != src.FullName) throw new Exception("Yardımcı derlemesindeki başka türe başvuru: " + declaring.FullName); return imported; }
 
-// Paket fişi alt yazısı: print_paket_hazirlik yöntemlerinde "SAS Smart Suite..." DrawString çağrısının
-// metin, punto, stil ve sol boşluk değerleri yardımcıdan geçirilir (iban.txt yoksa değerler aynen döner).
+// Paket fişi: print_paket_hazirlik yöntemlerinde ürün başlığından ("Açıklama  Miktar  Tutar") hemen önce, yani
+// müşteri / adres bölümünün altında IbanYama.Ciz çağrılır; kâğıt boyu hesabına IbanYama.KagitBoyu eklenir.
 MethodDefinition H(string n) => dst.Methods.First(m => m.Name == n);
-int count = 0;
+void Retarget(MethodBody body, Instruction eski, Instruction yeni) {
+  foreach (var x in body.Instructions) {
+    if (x.Operand == eski && x != yeni) x.Operand = yeni;
+    else if (x.Operand is Instruction[] arr) for (int k = 0; k < arr.Length; k++) if (arr[k] == eski) arr[k] = yeni;
+  }
+  foreach (var h in body.ExceptionHandlers) {
+    if (h.TryStart == eski) h.TryStart = yeni; if (h.TryEnd == eski) h.TryEnd = yeni;
+    if (h.HandlerStart == eski) h.HandlerStart = yeni; if (h.HandlerEnd == eski) h.HandlerEnd = yeni; if (h.FilterStart == eski) h.FilterStart = yeni;
+  }
+}
+int count = 0, kagit = 0;
 foreach (var t in module.GetTypes().Where(t => t != dst))
-  foreach (var m in t.Methods.Where(m => m.HasBody && m.Name == args[3])) {
+  foreach (var m in t.Methods.Where(m => m.HasBody)) {
     var ins = m.Body.Instructions; var ip = m.Body.GetILProcessor();
+    if (m.Name == args[3]) {
+      int mik = Enumerable.Range(0, ins.Count).First(k => ins[k].OpCode == OpCodes.Ldstr && (string)ins[k].Operand == "Miktar");
+      int ack = Enumerable.Range(0, mik).Last(k => ins[k].OpCode == OpCodes.Ldstr && (string)ins[k].Operand == "Açıklama");
+      // deyimin başı: [e'yi yükle] [get_Graphics] [ldstr "Açıklama"]
+      var gfx = ins[ack - 1]; var eYukle = ins[ack - 2];
+      if (!(gfx.Operand is MethodReference gm) || gm.Name != "get_Graphics") throw new Exception("Başlık deyimi beklenen biçimde değil: " + t.Name);
+      int ds = Enumerable.Range(ack, 30).First(k => ins[k].Operand is MethodReference r && r.Name == "DrawString");
+      int cv = Enumerable.Range(ack, ds - ack).Last(k => ins[k].OpCode == OpCodes.Conv_R4);
+      var alan = ins[cv - 1]; // ldfld / ldsfld prn_lastpoint
+      var f = (FieldReference)alan.Operand; if (f.Name != "prn_lastpoint") throw new Exception("prn_lastpoint bulunamadı: " + t.Name);
+      bool statik = alan.OpCode == OpCodes.Ldsfld;
+      var yeni = new List<Instruction>();
+      if (!statik) yeni.Add(Instruction.Create(OpCodes.Ldarg_0));
+      yeni.Add(Instruction.Create(eYukle.OpCode)); if (eYukle.Operand != null) yeni[yeni.Count - 1].Operand = eYukle.Operand;
+      yeni.Add(Instruction.Create(gfx.OpCode, (MethodReference)gfx.Operand));
+      if (!statik) yeni.Add(Instruction.Create(OpCodes.Ldarg_0));
+      yeni.Add(Instruction.Create(alan.OpCode, f));
+      yeni.Add(Instruction.Create(OpCodes.Call, H("Ciz")));
+      yeni.Add(Instruction.Create(statik ? OpCodes.Stsfld : OpCodes.Stfld, f));
+      foreach (var y in yeni) ip.InsertBefore(eYukle, y);
+      Retarget(m.Body, eYukle, yeni[0]);
+      count++; Console.WriteLine("  IBAN bölümü bağlandı: " + t.Name + "." + m.Name);
+    }
+    // kâğıt boyu: bu yazdırma yöntemini bağlayan yerlerdeki new PaperSize(ad, en, boy)
     for (int i = 0; i < ins.Count; i++) {
-      if (ins[i].OpCode != OpCodes.Ldstr || !((string)ins[i].Operand).StartsWith("SAS Smart Suite")) continue;
-      int end = i; while (end < ins.Count && !(ins[end].Operand is MethodReference mr && mr.Name == "DrawString")) end++;
-      if (end >= ins.Count || end - i > 20) throw new Exception("DrawString bulunamadı: " + t.Name);
-      var r4 = Enumerable.Range(i, end - i).Where(k => ins[k].OpCode == OpCodes.Ldc_R4).ToList();
-      var font = Enumerable.Range(i, end - i).First(k => ins[k].OpCode == OpCodes.Newobj && ((MethodReference)ins[k].Operand).DeclaringType.Name == "Font");
-      if (r4.Count != 2 || ((MethodReference)ins[font].Operand).Parameters.Count != 3) throw new Exception("Beklenmeyen çağrı biçimi: " + t.Name);
-      // sondan başa doğru eklenir ki dizinler kaymasın
-      ip.InsertAfter(ins[r4[1]], Instruction.Create(OpCodes.Call, H("Sol")));
-      ip.InsertBefore(ins[font], Instruction.Create(OpCodes.Call, H("Stil")));
-      ip.InsertAfter(ins[r4[0]], Instruction.Create(OpCodes.Call, H("Punto")));
-      ip.InsertAfter(ins[i], Instruction.Create(OpCodes.Call, H("Metin")));
-      count++; Console.WriteLine("  alt yazı bağlandı: " + t.Name + "." + m.Name); i += 8;
+      if (ins[i].OpCode != OpCodes.Ldftn || ((MethodReference)ins[i].Operand).Name != args[3]) continue;
+      for (int k = i; k >= Math.Max(0, i - 80); k--) {
+        if (ins[k].OpCode == OpCodes.Newobj && ((MethodReference)ins[k].Operand).DeclaringType.Name == "PaperSize") {
+          if (!(ins[k - 1].Operand is MethodReference pr && pr.Name == "KagitBoyu")) { ip.InsertBefore(ins[k], Instruction.Create(OpCodes.Call, H("KagitBoyu"))); kagit++; i++; Console.WriteLine("  kâğıt boyu bağlandı: " + t.Name + "." + m.Name); }
+          break;
+        }
+      }
     }
   }
-if (count == 0) throw new Exception("Alt yazı bulunamadı.");
+if (count == 0) throw new Exception("Paket fişi yöntemi bulunamadı.");
 var args6 = args[4];
 module.Write(args6);
 Console.WriteLine($"Yamalandı: {src.Name} → {args[3]} ({count} çıkış noktası, {dst.Methods.Count} yöntem, {dst.Fields.Count} alan). Başvurular: " + string.Join(", ", module.AssemblyReferences.Select(a => a.Name + " " + a.Version)));
