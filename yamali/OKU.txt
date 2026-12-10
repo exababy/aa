@@ -44,6 +44,9 @@ Paket bölümünde ADRES düğmesi
   - Açılan pencerede telefon yazılır ya da soldaki "Son Arayanlar" listesinden seçilir. Numara kayıtlıysa ad ve
     adres kendiliğinden gelir; değilse yazılır. "Kaydet" müşteriyi kaydeder (varsa günceller) ve seçili paket
     masasına atar; paket fişi ad, telefon ve adresi bu kayıttan basar.
+  - Pencerenin altındaki "Şirket IBAN Bilgileri" kutusu, paket fişine basılan IBAN'ı gösterir ve değiştirmenizi
+    sağlar (iban.txt dosyasını günceller). Yalnızca IBAN'ı değiştirmek için telefon ve adı boş bırakıp Kaydet'e
+    basmak yeterlidir. Kutu boşaltılırsa fişte IBAN basılmaz.
   - Ek dosya gerektirmez.
 
 Yama; Açıklama penceresine, program açılışına (Netgsm sorgusu ve ADRES düğmesi) ve paket fişinin alt satırına
