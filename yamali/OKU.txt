@@ -29,5 +29,15 @@ Netgsm çağrı kayıtları (Çağrı Merkezi)
   - Son durum ve hata mesajları programın klasöründeki "netgsm-durum.txt" dosyasına yazılır
     (ör. "Netgsm yanıtı: 30" = kullanıcı/şifre hatalı ya da API / IP izni yok).
 
-Yama, Açıklama penceresine kod ekler ve program açılışında Netgsm sorgusunu başlatır; başka hiçbir yer değişmemiştir.
+Paket servis fişinde IBAN
+  - "iban.txt.ornek" dosyasını "iban.txt" adıyla programın klasörüne kopyalayıp içine hesap sahibini ve IBAN'ı yazın.
+  - Paket servis fişinin en altındaki "SAS Smart Suite" satırının yerine bu dosyanın içeriği basılır (9 punto, kalın).
+    Kasadan ve el terminalinden yazdırılan paket fişlerinin ikisinde de geçerlidir; diğer fişler değişmez.
+  - En çok 4 satır ve satır başına 44 karakter basılır. Kâğıt boyu programda sabit hesaplandığı için 2 satırı
+    geçmemeniz önerilir.
+  - Dosya her yazdırmada yeniden okunur; değiştirince programı kapatıp açmak gerekmez.
+  - iban.txt yoksa ya da boşsa fiş eskisi gibi basılır.
+
+Yama; Açıklama penceresine, program açılışına (Netgsm sorgusu) ve paket fişinin alt satırına kod ekler;
+başka hiçbir yer değişmemiştir.
 Yamayı üreten kaynaklar: tools/notlar-yama

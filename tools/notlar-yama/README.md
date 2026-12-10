@@ -26,3 +26,14 @@ dotnet build netgsm -c Release -o out/netgsm
 dotnet build patcher2 -c Release -o out/patcher2
 dotnet out/patcher2/patcher2.dll "yamali/NetCHIEF Smart.exe" out/netgsm/netgsmhelper.dll NetgsmYama MAINFORM InitializeComponent Baslat "cikti/NetCHIEF Smart.exe"
 ```
+
+## Paket fişinde IBAN
+
+- `iban/IbanYama.cs` — exe'nin yanındaki `iban.txt` içeriğini okur.
+- `patcher3/Program.cs` — sınıfı exe'ye kopyalar ve `print_paket_hazirlik` yöntemlerindeki "SAS Smart Suite…"
+  `DrawString` çağrısının metin, punto, stil ve sol boşluk değerlerini bu sınıftan geçirir.
+
+```bash
+dotnet build iban -c Release -o out/iban && dotnet build patcher3 -c Release -o out/patcher3
+dotnet out/patcher3/patcher3.dll "yamali/NetCHIEF Smart.exe" out/iban/ibanhelper.dll IbanYama print_paket_hazirlik "cikti/NetCHIEF Smart.exe"
+```
