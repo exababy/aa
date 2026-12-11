@@ -1,6 +1,8 @@
 # SAS Smart PWA
 
-SAS Smart Suite (restoran adisyon / POS) için **Node.js tabanlı, mobil öncelikli PWA**.
+SAS Smart Suite (restoran adisyon / POS) için **Node.js tabanlı, mobil öncelikli PWA**. Garsonlar telefondan
+masa seçip sipariş girer; uygulama SAS sunucusunun mobil API'sine (`SASncps`) bir Express ara katmanı
+üzerinden bağlanır.
 
 ```
 [ Telefon / PWA ] → HTTPS → [ Node.js (Express) proxy ] → HTTP → [ SAS sunucusu :8081 ]
@@ -22,6 +24,13 @@ SAS Smart Suite (restoran adisyon / POS) için **Node.js tabanlı, mobil önceli
 - `SasUsername` / `SasPasswd` header'ları yalnızca sunucuda tutulur; tarayıcıya gitmez
 - Sipariş kaydında fiyat ve kullanıcı bilgisi istemciden değil sunucudan alınır
 
+## Teknolojiler
+
+- Sunucu: Node.js + Express (tek bağımlılık); oturumlar bellekte, HttpOnly çerezle
+- Arayüz: çatı (framework) kullanmayan tek sayfa uygulama (`public/app.js`), service worker, yerel olarak
+  sunulan Inter / Nunito yazı tipleri
+- Test: Node'un yerleşik test çalıştırıcısı (`node:test`)
+
 ## Kurulum
 
 Node.js 20.6+ gerekir.
@@ -39,6 +48,9 @@ npm run demo              # kasiyer: demo / demo / demo — garson: demo / garso
 npm test                  # API testleri (demo verisiyle)
 ```
 
+`npm run demo` ve `npm test` komutları ortam değişkenini `SAS_MOCK=1 node ...` biçiminde verir; bu yazım
+Windows `cmd` altında çalışmaz. Windows'ta demo için `.env` dosyasına `SAS_MOCK=1` yazıp `npm start` kullanın.
+
 ## Ayarlar (`.env`)
 
 | Değişken | Açıklama | Varsayılan |
@@ -47,6 +59,7 @@ npm test                  # API testleri (demo verisiyle)
 | `SAS_PORT` | SAS portu | `8081` |
 | `SAS_USERNAME`, `SAS_PASSWD` | SAS servisinin beklediği header değerleri | — |
 | `PORT` | Bu uygulamanın portu | `3000` |
+| `HOST` | Dinlenecek adres | `0.0.0.0` |
 | `TRUST_PROXY` | HTTPS reverse proxy arkasındaysa `1` | kapalı |
 | `SESSION_HOURS` | Oturum süresi | `12` |
 | `SAS_TIMEOUT_MS` | SAS istek zaman aşımı | `8000` |
@@ -82,16 +95,24 @@ farklıysa kendini yeniler; sürüm Ayarlar ekranında görünür.
 
 | Yol | SAS action |
 |---|---|
+| `GET /api/version` | — (arayüz sürümü) |
+| `GET /api/login-users` | — (`SAS_LOGIN_USERS` listesi) |
 | `POST /api/login` `{cc, username, password}` | `Auth!` |
+| `POST /api/logout`, `GET /api/me` | — (oturum) |
 | `GET /api/branches` | `Branch!?Auth=22` |
 | `GET /api/fields` | `Fields!` |
 | `GET /api/tables?field=&part=` | `TableStatus!` |
 | `GET /api/categories` | `MenuCat!` |
 | `GET /api/products?cat=` | `Product!` |
+| `POST /api/categories/:id/hidden` `{hidden}`, `POST /api/products/:id/hidden` `{hidden}` | — (kasiyer: menüde gizle / göster) |
+| `POST /api/categories/:id/half` `{half}` | — (kasiyer: kategoride yarım porsiyon aç / kapa) |
 | `POST /api/orders` `{fid, tid, sid, comm?, items:[{id, quantity, comment}]}` | `SaveSales!` |
 | `GET /api/sales/:sid` | `SalesDetails!` |
 | `POST /api/sales/:sid/print` | `SalesPrint!` |
 | `GET /api/reports/{payments,sales}?start=YYYY-MM-DD&end=YYYY-MM-DD` | `Payments!` / `SalesReport!` |
+
+`version`, `login-users` ve `login` dışındaki tüm yollar oturum ister. `categories` ve `products` yollarına
+`?all=1` eklenirse gizli kayıtlar da döner (yalnızca kasiyer).
 
 ## Dosya yapısı
 
@@ -99,6 +120,9 @@ farklıysa kendini yeniler; sürüm Ayarlar ekranında görünür.
 server.js         Express: oturum, doğrulama, /api rotaları, statik dosyalar
 lib/sas.js        SAS istemcisi + yanıt zarfı / DTO dönüştürücüleri
 lib/mock.js       Demo modu için sahte SAS sunucusu
-public/           PWA (index.html, app.js, styles.css, sw.js, manifest, ikonlar)
+public/           PWA (index.html, app.js, styles.css, sw.js, manifest, ikonlar, yazı tipleri)
 test/             node:test ile API testleri
+data/             Çalışırken oluşur (gizli kategori / ürün ve yarım porsiyon ayarları); git'e girmez
+exe.md            Masaüstü NetCHIEF Smart POS programını Node.js ile yeniden yazmak için şartname (bu PWA'nın parçası değil)
+eski/             Orijinal masaüstü programın dosyaları (exe, DLL'ler, config.ini, örnek rapor çıktıları); yalnızca başvuru için, PWA bunları kullanmaz
 ```
