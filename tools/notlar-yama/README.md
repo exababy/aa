@@ -44,3 +44,13 @@ Dört yamanın tamamını özgün exe'den başlayarak uygulamak için: `hepsi.sh
 dotnet build adres -c Release -o out/adres
 dotnet out/patcher2/patcher2.dll "yamali/NetCHIEF Smart.exe" out/adres/adreshelper.dll PaketAdresYama MAINFORM InitializeComponent Kur "cikti/NetCHIEF Smart.exe"
 ```
+
+## Ürün kutularını sürükleyerek sıralama (root)
+
+- `sira/UrunSiraYama.cs` — `root` kullanıcısı için satış ekranındaki ürün kutularına sürükle-bırak ekler; yeni sırayı
+  o gruptaki ürünlerin `pdasort` değerlerine yazar ve grubu programın kendi koduyla yeniden yükler.
+
+## Hepsini uygulamak ve denetlemek
+
+- `hepsi.sh` — özgün exe'den başlayıp bütün yamaları sırayla uygular, `yamali/` klasörüne yazar ve farkı listeler.
+- `diff/` — özgün ve yamalı exe'yi yöntem yöntem karşılaştıran araç.

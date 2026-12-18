@@ -2,3 +2,6 @@ node_modules/
 .env
 data/
 dist/
+tools/notlar-yama/out/
+tools/notlar-yama/*/bin/
+tools/notlar-yama/*/obj/

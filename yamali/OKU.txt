@@ -49,6 +49,15 @@ Paket bölümünde ADRES düğmesi
     görüşme bittikten sonra kayda geçirir; yeni biten bir arama için bir dakika kadar sonra yeniden deneyin.
   - Ek dosya gerektirmez.
 
-Yama; Açıklama penceresine, program açılışına (Netgsm sorgusu ve ADRES düğmesi) ve paket fişinin basımına
-kod ekler; başka hiçbir yer değişmemiştir.
+Ürün kutularını sürükleyerek sıralama (yalnızca root)
+  - "root" kullanıcısıyla girildiğinde, satış ekranındaki ürün kutuları basılı tutulup sürüklenerek taşınır.
+    Taşınan kutu turuncu, üzerine gelinen kutu mavi görünür. Bırakılan kutu o kutunun yerine geçer, aradakiler
+    kayar; boş bir yere bırakılırsa sona gider.
+  - Yeni sıra hemen kaydedilir (ürünlerin sıra numarası güncellenir) ve bütün kasalarda, el terminalinde de geçerli
+    olur. Diğer kasalar yeni sırayı grup düğmesine yeniden basınca görür.
+  - Kutuyu bir başka gruba taşımak mümkün değildir; yalnızca aynı grup içinde sıra değişir.
+  - Diğer kullanıcılarda hiçbir şey değişmez; kutuya dokunmak eskisi gibi ürünü ekler.
+
+Yama; Açıklama penceresine, program açılışına (Netgsm sorgusu, ADRES düğmesi, ürün sıralama) ve paket fişinin
+basımına kod ekler; başka hiçbir yer değişmemiştir.
 Yamayı üreten kaynaklar: tools/notlar-yama
